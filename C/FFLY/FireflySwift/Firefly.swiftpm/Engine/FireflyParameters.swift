@@ -4,18 +4,25 @@ import Foundation
 /// (`cellaround`, `Energie`, `thresholddiv`, `Glow`, `nooffliesx`, `nooffliesy`).
 struct FireflyParameters: Equatable {
 
-    // MARK: Defaults (the #defines / initial values of FIREFLY.C)
+    // MARK: Start settings (what the app opens with, and what the `r` key goes back to)
+    //
+    // FIREFLY.C started with 120 x 100 fireflies, Cellsaround 4, Energie 110 and Thresholddiv 4
+    // (the #defines at the top of the file). These are the settings the app was tuned to instead.
 
-    static let defaultColumns = 120        // nooffliesx
-    static let defaultRows = 100           // nooffliesy
-    static let defaultCellsAround = 4      // CELLAROUND
-    static let defaultEnergie = 110        // ENERGIE
-    static let defaultThresholdDiv = 4     // THRESHOLDDIV
+    static let defaultColumns = 80         // nooffliesx (original 120)
+    static let defaultRows = 80            // nooffliesy (original 100)
+    static let defaultCellsAround = 2      // CELLAROUND (original 4)
+    static let defaultEnergie = 100        // ENERGIE (original 110)
+    static let defaultThresholdDiv = 6     // THRESHOLDDIV (original 4)
+
+    /// The Energie at which the charge is exactly the original `genergie[u] += 10`.
+    /// Not the same as `defaultEnergie`: the start setting only picks where the slider begins.
+    static let referenceEnergie = 110
 
     /// A cell fires when its energy reaches this value (`threshold` in FIREFLY.C).
     static let threshold: Float = 1000
 
-    /// Energy a non-firing cell gains per tick at the default Energie
+    /// Energy a non-firing cell gains per tick at `referenceEnergie`
     /// (the literal `genergie[u] += 10` in CalcFlash).
     static let baseCharge: Float = 10
 
@@ -42,9 +49,9 @@ struct FireflyParameters: Equatable {
     /// Energy gained per tick by a cell that does not fire.
     ///
     /// FIREFLY.C displays "Energie" but never uses it (the charge is a hard-coded 10).
-    /// Here it scales the charge, and 110 (the default) gives exactly the original 10.
+    /// Here it scales the charge, and `referenceEnergie` (110) gives exactly the original 10.
     var charge: Float {
-        FireflyParameters.baseCharge * Float(energie) / Float(FireflyParameters.defaultEnergie)
+        FireflyParameters.baseCharge * Float(energie) / Float(FireflyParameters.referenceEnergie)
     }
 
     /// Window title of the original: "Cellsaround %d Energie %d%% Thresholddiv %d %s FIREFLY"
@@ -86,7 +93,7 @@ struct FireflyParameters: Equatable {
     // MARK: Keyboard (the WM_CHAR handler of FIREFLY.C)
 
     /// c/C cellaround -/+, e/E Energie -/+, t/T thresholddiv -/+, r/R reset those three
-    /// to their defaults, g/G Glow off/on.  Returns false for any other key.
+    /// to the start settings, g/G Glow off/on.  Returns false for any other key.
     @discardableResult
     mutating func handleKey(_ key: Character) -> Bool {
         switch key {

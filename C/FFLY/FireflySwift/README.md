@@ -32,22 +32,24 @@ Tap the picture to show or hide the control panel.
 | Cells around | `c` / `C` | Size of the neighbourhood a flash reaches (min 1) |
 | Energie | `e` / `E` | How fast the fireflies charge up (110 % = the original speed) |
 | Threshold divisor | `t` / `T` | Divides how hard a flash kicks its neighbours: higher = gentler, calmer (min 1) |
-| Reset settings | `r` | Back to Cellsaround 4, Energie 110 %, Thresholddiv 4 |
+| Reset settings | `r` | Back to the start settings: Cellsaround 2, Energie 100 %, Thresholddiv 6 |
 | Glow | `g` / `G` | Off / on: leave a dim afterglow frame after each flash |
-| Firefly bitmaps | 3rd command-line argument | Draw the little 16x16 firefly pictures instead of squares |
-| Columns / Rows | 1st / 2nd command-line argument | Grid size (default 120 x 100) |
-| Speed | - | Simulation steps per second (the original ran as fast as the PC allowed) |
+| Firefly bitmaps | 3rd command-line argument | Draw the little 16x16 firefly pictures instead of squares (on at start) |
+| Columns / Rows | 1st / 2nd command-line argument | Grid size (starts at 80 x 80; the original had 120 x 100) |
+| Speed | - | Simulation steps per second, starts at 8 (the original ran as fast as the PC allowed) |
 | Restart | - | New random starting state |
 | Pause / Resume | - | Freeze the picture |
 
 With an iPad hardware keyboard the original keys `c C e E t T r g G` work directly.
 
+The app opens with its own **start settings**: Cellsaround 2, Energie 100 %, Thresholddiv 6, Glow on,
+firefly bitmaps, 8 steps per second, 80 x 80 fireflies. The original `FIREFLY.C` started with
+Cellsaround 4, Energie 110 %, Thresholddiv 4 and 120 x 100 squares, which gives the dense shimmering waves.
 Try **Threshold divisor 40** with **Cells around 4** for the calmer, more "synchronising" regime
-that the old commented-out settings in `FIREFLY.C` were aiming at; the default (4) gives the dense
-shimmering waves.
+that the old commented-out settings in `FIREFLY.C` were aiming at.
 
 The panel's caption shows the window title of the original:
-`Cellsaround 4 Energie 110% Thresholddiv 4 Glow FIREFLY`.
+`Cellsaround 2 Energie 100% Thresholddiv 6 Glow FIREFLY`.
 
 ## How it maps to the C original
 
@@ -65,8 +67,8 @@ Deliberate differences:
 
 * The original shows **Energie** in its title and has keys for it but never uses it (the charge is a
   hard-coded 10). Here Energie scales the charge (`10 * Energie / 110`), which is exactly 10 at the
-  default of 110 %.
-* A timer (default 20 steps/s) replaces the CPU-bound loop.
+  original 110 %. The start setting of 100 % charges slightly slower (9.09 per tick).
+* A timer (starts at 8 steps/s) replaces the CPU-bound loop.
 * Cell size is `width / columns` exactly (the original lost a few pixels to integer division) and
   the grid may be larger than the original limit of 16 000 cells (now 40 000).
 * Touch controls instead of keyboard only.
@@ -90,13 +92,16 @@ FireflySwift/
 The engine is verified against the original algorithm: `Reference/firefly_ref.c` is a literal
 port of `CalcFlash` and the `DrawFlies` cell state machine; it was also cross-checked against an
 independent NumPy implementation, and its output (counts and hashes of the complete state at
-selected ticks) is stored in `Tests/FireflyEngineTests`.
+selected ticks) is stored in `Tests/FireflyEngineTests`. The optional last argument `energie`
+(default 110, the original charge of 10) lets it check the start settings too; the web version is
+checked against the same C program.
 
 ```sh
 cd C/FFLY/FireflySwift
 swift test                                   # Swift engine vs. golden values
 cc -O2 -o firefly_ref Reference/firefly_ref.c
-./firefly_ref 12 10 4 4 1 60 42              # cols rows cellaround thresholddiv glow ticks seed
+./firefly_ref 12 10 4 4 1 60 42              # cols rows cellaround thresholddiv glow ticks seed [energie]
+./firefly_ref 80 80 2 6 1 200 1 100          # the app's start settings (energie 100)
 ```
 
 To rebuild the zip after changing the playground:

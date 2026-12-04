@@ -1,6 +1,21 @@
 import XCTest
 @testable import FireflyEngine
 
+/// The settings FIREFLY.C itself started with. The app opens with its own start settings
+/// (see `FireflyParameters`), so tests that check the original algorithm pin these.
+private extension FireflyParameters {
+    static var original: FireflyParameters {
+        var p = FireflyParameters()
+        p.columns = 120
+        p.rows = 100
+        p.cellsAround = 4
+        p.energie = 110
+        p.thresholdDiv = 4
+        p.glow = true
+        return p
+    }
+}
+
 final class FireflyEngineTests: XCTestCase {
 
     // MARK: helpers
@@ -65,7 +80,7 @@ final class FireflyEngineTests: XCTestCase {
     // MARK: single firefly
 
     private func engineWithOneFiringCell(glow: Bool, column: Int, row: Int) -> FireflyEngine {
-        var parameters = FireflyParameters()
+        var parameters = FireflyParameters.original
         parameters.columns = 12
         parameters.rows = 10
         parameters.glow = glow
@@ -126,10 +141,26 @@ final class FireflyEngineTests: XCTestCase {
         engine.step()
         XCTAssertTrue(engine.energy.allSatisfy { $0 == 5 })
 
-        parameters.energie = FireflyParameters.defaultEnergie
+        parameters.energie = FireflyParameters.referenceEnergie
         engine.setParameters(parameters)
         engine.step()
         XCTAssertTrue(engine.energy.allSatisfy { $0 == 15 })
+    }
+
+    func testStartSettings() {
+        let p = FireflyParameters()
+        XCTAssertEqual(p.columns, 80)
+        XCTAssertEqual(p.rows, 80)
+        XCTAssertEqual(p.cellsAround, 2)
+        XCTAssertEqual(p.energie, 100)
+        XCTAssertEqual(p.thresholdDiv, 6)
+        XCTAssertTrue(p.glow)
+        XCTAssertEqual(FireflyParameters.referenceEnergie, 110)
+        // 100 % is slightly slower than the original's 10 per tick (the same Float32 expression as the web port)
+        XCTAssertEqual(p.charge, Float(10 * 100) / Float(110))
+        let engine = FireflyEngine(parameters: p)
+        engine.step()
+        XCTAssertTrue(engine.energy.allSatisfy { $0 == Float(10 * 100) / Float(110) })
     }
 
     // MARK: golden vectors from Reference/firefly_ref.c
@@ -143,9 +174,10 @@ final class FireflyEngineTests: XCTestCase {
     }
 
     private func run(columns: Int, rows: Int, cellsAround: Int, thresholdDiv: Int,
-                     glow: Bool, seed: UInt64, golden: [Golden],
+                     glow: Bool, seed: UInt64, energie: Int = 110, golden: [Golden],
                      file: StaticString = #filePath, line: UInt = #line) {
-        var parameters = FireflyParameters()
+        var parameters = FireflyParameters.original
+        parameters.energie = energie
         parameters.columns = columns
         parameters.rows = rows
         parameters.cellsAround = cellsAround
@@ -176,7 +208,7 @@ final class FireflyEngineTests: XCTestCase {
     }
 
     func testGoldenBrightCountsOfFirstTicks() {
-        var parameters = FireflyParameters()
+        var parameters = FireflyParameters.original
         parameters.columns = 12
         parameters.rows = 10
         let engine = FireflyEngine(parameters: parameters)
@@ -205,6 +237,26 @@ final class FireflyEngineTests: XCTestCase {
         ])
     }
 
+    /// The start settings of the app: values from `firefly_ref 80 80 2 6 1 200 1 100`.
+    func testGoldenStartSettings() {
+        run(columns: 80, rows: 80, cellsAround: 2, thresholdDiv: 6, glow: true, seed: 1, energie: 100, golden: [
+            Golden(tick: 1, bright: 0, dim: 0, levelHash: 0x7501_636c_b811_9725, energyHash: 0xb46f_bb56_eee5_169e),
+            Golden(tick: 25, bright: 165, dim: 168, levelHash: 0x8f5d_d7e2_14a5_a9c1, energyHash: 0x2c63_e481_73d5_980f),
+            Golden(tick: 60, bright: 208, dim: 203, levelHash: 0x0452_e8a8_4e5b_0e92, energyHash: 0x581c_3eeb_c713_4c68),
+            Golden(tick: 100, bright: 202, dim: 182, levelHash: 0x13a3_b12f_e546_41d5, energyHash: 0x91bb_a07b_44d6_92f7),
+            Golden(tick: 200, bright: 192, dim: 180, levelHash: 0x32ba_80be_7f01_3fcb, energyHash: 0x817e_ee08_def6_58c0),
+        ])
+    }
+
+    /// A different Energie (charge 50 * 10 / 110): `firefly_ref 30 20 3 10 1 60 8 50`.
+    func testGoldenLowEnergie() {
+        run(columns: 30, rows: 20, cellsAround: 3, thresholdDiv: 10, glow: true, seed: 8, energie: 50, golden: [
+            Golden(tick: 1, bright: 0, dim: 0, levelHash: 0xb5f2_58c1_5049_1005, energyHash: 0xf888_ba97_019b_8213),
+            Golden(tick: 25, bright: 5, dim: 8, levelHash: 0xfd67_97af_72a7_b581, energyHash: 0x0e14_37e6_a0a2_23ce),
+            Golden(tick: 60, bright: 10, dim: 11, levelHash: 0xce0d_f3bc_f905_2d60, energyHash: 0x2106_6526_acfd_a507),
+        ])
+    }
+
     func testGoldenLargeWindow() {
         run(columns: 16, rows: 16, cellsAround: 7, thresholdDiv: 12, glow: true, seed: 99, golden: [
             Golden(tick: 1, bright: 0, dim: 0, levelHash: 0xd80a_c658_736b_b725, energyHash: 0x1bf7_1f3b_f7d4_d7ee),
@@ -215,7 +267,7 @@ final class FireflyEngineTests: XCTestCase {
     // MARK: parameters
 
     func testKeyMapFollowsWMChar() {
-        var p = FireflyParameters()
+        var p = FireflyParameters.original
         p.handleKey("C"); p.handleKey("C")
         p.handleKey("E")
         p.handleKey("T"); p.handleKey("T"); p.handleKey("T")
@@ -228,10 +280,12 @@ final class FireflyEngineTests: XCTestCase {
         p.handleKey("G")
         XCTAssertTrue(p.glow)
 
-        p.handleKey("r")   // resets the three numbers, not Glow or the grid
-        XCTAssertEqual(p.cellsAround, 4)
-        XCTAssertEqual(p.energie, 110)
-        XCTAssertEqual(p.thresholdDiv, 4)
+        p.handleKey("r")   // back to the start settings (three numbers only, not Glow or the grid)
+        XCTAssertEqual(p.cellsAround, 2)
+        XCTAssertEqual(p.energie, 100)
+        XCTAssertEqual(p.thresholdDiv, 6)
+        XCTAssertEqual(p.columns, 120)
+        XCTAssertEqual(p.rows, 100)
 
         XCTAssertFalse(p.handleKey("x"))
     }
@@ -248,9 +302,10 @@ final class FireflyEngineTests: XCTestCase {
 
     func testTitleMatchesOriginalFormat() {
         var p = FireflyParameters()
-        XCTAssertEqual(p.title, "Cellsaround 4 Energie 110% Thresholddiv 4 Glow FIREFLY")
+        XCTAssertEqual(p.title, "Cellsaround 2 Energie 100% Thresholddiv 6 Glow FIREFLY")
         p.glow = false   // the original prints an empty string for "Glow", leaving two spaces
-        XCTAssertEqual(p.title, "Cellsaround 4 Energie 110% Thresholddiv 4  FIREFLY")
+        XCTAssertEqual(p.title, "Cellsaround 2 Energie 100% Thresholddiv 6  FIREFLY")
+        XCTAssertEqual(FireflyParameters.original.title, "Cellsaround 4 Energie 110% Thresholddiv 4 Glow FIREFLY")
     }
 
     func testGridIsClampedAndCapped() {
@@ -269,7 +324,7 @@ final class FireflyEngineTests: XCTestCase {
 
     func testChangingTheGridReallocates() {
         let engine = FireflyEngine()
-        XCTAssertEqual(engine.level.count, 120 * 100)
+        XCTAssertEqual(engine.level.count, 80 * 80)
         var p = engine.parameters
         p.columns = 50
         p.rows = 40

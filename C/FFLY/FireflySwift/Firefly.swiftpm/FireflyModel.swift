@@ -18,11 +18,11 @@ final class FireflyModel {
     var isPaused = false
 
     /// Simulation ticks per second.
-    var stepsPerSecond: Double = 20
+    var stepsPerSecond: Double = 8
 
     /// Draw the little firefly bitmaps instead of plain squares
     /// (the original switched to bitmaps when started with a third command-line argument).
-    var useSprites = false
+    var useSprites = true
 
     @ObservationIgnored let engine: FireflyEngine
     @ObservationIgnored private var tickTask: Task<Void, Never>?
@@ -91,7 +91,7 @@ final class FireflyModel {
         frame &+= 1
     }
 
-    /// Back to the default Cellsaround / Energie / Thresholddiv (the `r` key).
+    /// Back to the start Cellsaround / Energie / Thresholddiv (the `r` key).
     func resetSettings() {
         handleKey("r")
     }

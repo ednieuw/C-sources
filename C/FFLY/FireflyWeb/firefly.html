@@ -131,7 +131,7 @@ button { font: inherit; color: inherit; }
 
 <div class="dock" id="dock">
   <section class="panel" id="panel" aria-label="Controls">
-    <div class="titlebar" id="caption">Cellsaround 4 Energie 110% Thresholddiv 4 Glow FIREFLY</div>
+    <div class="titlebar" id="caption">Cellsaround 2 Energie 100% Thresholddiv 6 Glow FIREFLY</div>
     <div class="body">
       <div class="controls">
         <div class="ctl" data-stepper="cellsAround">
@@ -139,7 +139,7 @@ button { font: inherit; color: inherit; }
           <span class="hint" id="h-cells">How far a flash reaches</span>
           <span class="ctl-input">
             <button class="step" type="button" data-dir="-1" aria-label="Fewer cells around">&minus;</button>
-            <output class="val" id="v-cellsAround">4</output>
+            <output class="val" id="v-cellsAround">2</output>
             <button class="step" type="button" data-dir="1" aria-label="More cells around">+</button>
           </span>
         </div>
@@ -148,7 +148,7 @@ button { font: inherit; color: inherit; }
           <span class="hint">How fast they charge. 110% is the original</span>
           <span class="ctl-input">
             <button class="step" type="button" data-dir="-1" aria-label="Less energie">&minus;</button>
-            <output class="val" id="v-energie">110%</output>
+            <output class="val" id="v-energie">100%</output>
             <button class="step" type="button" data-dir="1" aria-label="More energie">+</button>
           </span>
         </div>
@@ -157,7 +157,7 @@ button { font: inherit; color: inherit; }
           <span class="hint">Higher is gentler and calmer. Try 40</span>
           <span class="ctl-input">
             <button class="step" type="button" data-dir="-1" aria-label="Lower threshold divisor">&minus;</button>
-            <output class="val" id="v-thresholdDiv">4</output>
+            <output class="val" id="v-thresholdDiv">6</output>
             <button class="step" type="button" data-dir="1" aria-label="Higher threshold divisor">+</button>
           </span>
         </div>
@@ -169,19 +169,19 @@ button { font: inherit; color: inherit; }
         <div class="ctl">
           <span class="lbl" id="l-sprites">Firefly bitmaps</span>
           <span class="hint">The original 16&times;16 pictures</span>
-          <span class="ctl-input"><button class="switch" id="sw-sprites" type="button" role="switch" aria-checked="false" aria-labelledby="l-sprites"></button></span>
+          <span class="ctl-input"><button class="switch" id="sw-sprites" type="button" role="switch" aria-checked="true" aria-labelledby="l-sprites"></button></span>
         </div>
         <div class="ctl wide">
           <span class="lbl" id="l-speed">Speed</span>
-          <span class="hint" id="v-speed">20 steps per second</span>
-          <span class="ctl-input"><input class="range" id="speed" type="range" min="1" max="60" step="1" value="20" aria-labelledby="l-speed"></span>
+          <span class="hint" id="v-speed">8 steps per second</span>
+          <span class="ctl-input"><input class="range" id="speed" type="range" min="1" max="60" step="1" value="8" aria-labelledby="l-speed"></span>
         </div>
         <div class="ctl" data-stepper="columns" data-step="10">
           <span class="lbl">Columns</span>
           <span class="hint">Grid width. Changing it restarts</span>
           <span class="ctl-input">
             <button class="step" type="button" data-dir="-1" aria-label="Fewer columns">&minus;</button>
-            <output class="val" id="v-columns">120</output>
+            <output class="val" id="v-columns">80</output>
             <button class="step" type="button" data-dir="1" aria-label="More columns">+</button>
           </span>
         </div>
@@ -190,7 +190,7 @@ button { font: inherit; color: inherit; }
           <span class="hint">Grid height</span>
           <span class="ctl-input">
             <button class="step" type="button" data-dir="-1" aria-label="Fewer rows">&minus;</button>
-            <output class="val" id="v-rows">100</output>
+            <output class="val" id="v-rows">80</output>
             <button class="step" type="button" data-dir="1" aria-label="More rows">+</button>
           </span>
         </div>
@@ -212,7 +212,8 @@ button { font: inherit; color: inherit; }
 
 /* ---------- parameters (defaults, limits, original keys) ---------- */
 const Params = (() => {
-  const DEFAULTS = { columns: 120, rows: 100, cellsAround: 4, energie: 110, thresholdDiv: 4, glow: true };
+  /* Start settings. The original FIREFLY.C started with 120 x 100, Cells around 4, Energie 110, Threshold divisor 4. */
+  const DEFAULTS = { columns: 80, rows: 80, cellsAround: 2, energie: 100, thresholdDiv: 6, glow: true };
   const RANGE = { cellsAround: [1, 20], energie: [1, 999], thresholdDiv: [1, 500], dim: [4, 300] };
   const MAX_CELLS = 40000;
   const clamp = (v, [lo, hi]) => Math.min(Math.max(Math.round(v), lo), hi);
@@ -407,8 +408,7 @@ function spriteCanvas(rows) {
 /* ---------- app ---------- */
 const $ = (id) => document.getElementById(id);
 const canvas = $("stage"), ctx = canvas.getContext("2d", { alpha: false });
-const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const state = { speed: reduceMotion ? 8 : 20, sprites: false, paused: false, panelOpen: true };
+const state = { speed: 8, sprites: true, paused: false, panelOpen: true };
 const engine = new Engine();
 engine.randomize();
 const sprites = { lit: spriteCanvas(SPRITE_LIT), dim: spriteCanvas(SPRITE_DIM) };

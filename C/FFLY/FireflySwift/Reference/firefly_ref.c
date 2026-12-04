@@ -12,15 +12,19 @@
       show (level 2 = bright, 1 = dim/glow, 0 = dark)
     * random(threshold) is replaced by SplitMix64 % threshold, so that the
       Swift port can reproduce the very same start state
-    * the original ignores the "Energie" setting (base charge is fixed 10);
-      so does this reference.  The Swift port uses charge = 10*Energie/110,
-      which is identical at the default Energie of 110.
+    * the original ignores the "Energie" setting (base charge is fixed 10).
+      The ports use charge = 10*Energie/110, so this reference takes an
+      optional 8th argument "energie" (default 110, which gives exactly the
+      original charge of 10).  Energies are therefore floats here; with the
+      default charge they only ever hold integers, so the output is identical
+      to the integer original.
 
   Build:  cc -O2 -o firefly_ref firefly_ref.c
-  Usage:  firefly_ref cols rows cellaround thresholddiv glow ticks seed
+  Usage:  firefly_ref cols rows cellaround thresholddiv glow ticks seed [energie]
   Output: one line per tick
           tick bright dim levelHash energyHash
-          (hashes: FNV-1a 64 over level bytes / over int32 energies, LE)
+          (hashes: FNV-1a 64 over level bytes / over energies truncated to
+           int32, little endian)
   ------------------------------------------------------------------------*/
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,9 +40,11 @@ static int  thresholddiv = 4;
 static int  Glow = 1;
 static int  nooffliesx = 120;
 static int  nooffliesy = 100;
+static int  Energie = 110;     /* ports: charge = 10 * Energie / 110 */
+static float charge = 10.0f;
 
-static long *energie;
-static long *genergie;
+static float *energie;
+static float *genergie;
 static char *flash;
 static unsigned char *level;   /* what DrawFlies would paint */
 
@@ -59,7 +65,7 @@ static void init(void)
     for (n = 0; n < nooffliesx; n++)
         for (m = 0; m < nooffliesy; m++)
         {
-            energie[n + nooffliesx * m] = (long)(sm_next() % THRESHOLD);
+            energie[n + nooffliesx * m] = (float)(sm_next() % THRESHOLD);
             flash[n + nooffliesx * m] = 0;
             level[n + nooffliesx * m] = 0;
         }
@@ -94,7 +100,7 @@ static void calc_flash(void)
                     }
                 flash[u] = 2;
             }
-            else genergie[u] += 10;
+            else genergie[u] += charge;
         }
     for (n = 0; n < nooffliesx; n++)
         for (m = 0; m < nooffliesy; m++)
@@ -138,10 +144,12 @@ int main(int argc, char **argv)
     if (argc > 5) Glow         = atoi(argv[5]) ? 1 : 0;
     if (argc > 6) ticks        = atoi(argv[6]);
     if (argc > 7) seed         = strtoull(argv[7], NULL, 10);
+    if (argc > 8) Energie      = atoi(argv[8]);
+    charge = (float)(10.0f * (float)Energie) / 110.0f;
 
     total    = nooffliesx * nooffliesy;
-    energie  = calloc(total, sizeof(long));
-    genergie = calloc(total, sizeof(long));
+    energie  = calloc(total, sizeof(float));
+    genergie = calloc(total, sizeof(float));
     flash    = calloc(total, 1);
     level    = calloc(total, 1);
     sm_state = seed;
@@ -157,7 +165,7 @@ int main(int argc, char **argv)
         for (u = 0; u < total; u++)
         {
             unsigned char e[4];
-            uint32_t v = (uint32_t)(int32_t)energie[u];
+            uint32_t v = (uint32_t)(int32_t)energie[u];   /* truncates toward zero */
             if (level[u] == 2) bright++;
             if (level[u] == 1) dim++;
             e[0] = v & 255; e[1] = (v >> 8) & 255; e[2] = (v >> 16) & 255; e[3] = (v >> 24) & 255;

@@ -136,7 +136,7 @@ button { font: inherit; color: inherit; }
       <div class="controls">
         <div class="ctl" data-stepper="cellsAround">
           <span class="lbl">Cells around</span>
-          <span class="hint">How far a flash reaches</span>
+          <span class="hint" id="h-cells">How far a flash reaches</span>
           <span class="ctl-input">
             <button class="step" type="button" data-dir="-1" aria-label="Fewer cells around">&minus;</button>
             <output class="val" id="v-cellsAround">4</output>
@@ -298,6 +298,19 @@ function buildKernel(cellsAround, thresholdDiv) {
   return { cellsAround, thresholdDiv, dx: Int32Array.from(dx), dy: Int32Array.from(dy), gain: Float32Array.from(g) };
 }
 
+/* Largest Cells-around that still changes anything at a given Threshold divisor.
+   The kick is (int)(0.5 + 500/d) / div, which drops to 0 beyond some distance whatever the window size
+   (in the original formula the maxdistance terms cancel), so a bigger window adds nothing past that point. */
+const reachCache = new Map();
+function reachLimit(thresholdDiv) {
+  if (!reachCache.has(thresholdDiv)) {
+    let dmax = 1;
+    for (let d = 1; d <= 800; d++) if (gain(d, 20, thresholdDiv) > 0) dmax = d;
+    reachCache.set(thresholdDiv, Math.min(Math.max(1, Math.floor(Math.sqrt(dmax))), Params.RANGE.cellsAround[1]));
+  }
+  return reachCache.get(thresholdDiv);
+}
+
 class Engine {
   constructor(params = Params.DEFAULTS) {
     this.parameters = Params.normalized(params);
@@ -364,7 +377,7 @@ class Engine {
     }
   }
 }
-window.Firefly = { Params, Engine, SplitMix64, gain };
+window.Firefly = { Params, Engine, SplitMix64, gain, reachLimit };
 
 /* ---------- the original 16x16 bitmaps (FIREFLY.BMP and FIREFLY1.BMP) ---------- */
 const PALETTE = { ".": [0, 0, 0], w: [192, 192, 192], g: [128, 128, 128], b: [0, 0, 255], d: [0, 191, 0], G: [0, 255, 0] };
@@ -462,6 +475,10 @@ function updateUI() {
   const p = engine.parameters;
   $("caption").textContent = Params.title(p);
   $("v-cellsAround").textContent = p.cellsAround;
+  const limit = reachLimit(p.thresholdDiv);
+  $("h-cells").textContent = p.cellsAround < limit ? `How far a flash reaches. Matters up to ${limit} at this divisor`
+    : p.cellsAround === limit ? `How far a flash reaches. ${limit} is the most that counts at this divisor`
+    : `No effect above ${limit} at this divisor. Lower the divisor to reach further`;
   $("v-energie").textContent = p.energie + "%";
   $("v-thresholdDiv").textContent = p.thresholdDiv;
   $("v-columns").textContent = p.columns;
